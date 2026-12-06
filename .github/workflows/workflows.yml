@@ -3,18 +3,16 @@ name: my actions
 on:
   workflow_dispatch:
   schedule:
-    - cron: 1 22 * * * #runs at 0:01 UTC everyday
-
+    - cron: '1 22 * * *'  # 每天 0:01 UTC
 
 jobs:
   build:
-
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v2
-      - name: Set up Python 3.x
-        uses: actions/setup-python@v2
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.8
+        uses: actions/setup-python@v5
         with:
           python-version: '3.8'
 
@@ -25,28 +23,28 @@ jobs:
 
       - id: run_mysignin
         env:
-          ACCOUNTS: ${{secrets.ACCOUNTS}}
+          ACCOUNTS: ${{ secrets.ACCOUNTS }}
         run: |
           output=$(python mysignin.py)
           output="${output//$'\n'/<br>}"
-          echo "::set-output name=result::$output"
+          echo "result=$output" >> "$GITHUB_OUTPUT"
 
       - name: 拼接各任务输出字符串
         id: report
         run: |
-          output="${{steps.run_mysignin.outputs.result}}<br><br>"
-          echo "::set-output name=result::$output"
+          output="${{ steps.run_mysignin.outputs.result }}<br><br>"
+          echo "result=$output" >> "$GITHUB_OUTPUT"
 
       - name: 发送邮件通知
-        uses: dawidd6/action-send-mail@v2
+        uses: dawidd6/action-send-mail@v5
         with:
           server_address: smtp.88.com
           server_port: 465
-          username: ${{secrets.MAIL_USERNAME}}
-          password: ${{secrets.MAIL_PASSWORD}}
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
           subject: github action 任务报告
-          body: ${{steps.report.outputs.result}}
-          to: ${{secrets.MAIL_TO}}
+          body: ${{ steps.report.outputs.result }}
+          to: ${{ secrets.MAIL_TO }}
           from: github action
           content_type: text/html
-
